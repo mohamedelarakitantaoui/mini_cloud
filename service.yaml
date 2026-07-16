@@ -1,0 +1,20 @@
+# service.yaml — describes ONE service we want running in our mini cloud.
+# 'cloudctl provision service.yaml' reads this file and makes Docker match it.
+
+name: web-host                # logical name of the service (containers are named <name>-1, <name>-2, ...)
+image: nginx:alpine           # Docker image to run
+
+replicas: 1                   # how many identical containers to run (scaling comes in a later milestone)
+
+network: mini-cloud-net       # the private Docker network all services join (created by 'init')
+
+volume:
+  name: web-host-data         # named Docker volume for persistent storage
+  mount_path: /usr/share/nginx/html   # where the volume is mounted inside the container
+
+expose:
+  path: /portal               # URL path the gateway will route to this service (used in a later milestone)
+  port: 80                    # port the container listens on INSIDE the network (never published to the host)
+
+resources:
+  memory: 128m                # memory limit per container

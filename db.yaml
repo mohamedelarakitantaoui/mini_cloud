@@ -1,0 +1,41 @@
+# db.yaml — describes the cloud's SECOND service: a real database.
+# Same shape as service.yaml, provisioned by the same command:
+#   python cloudctl.py provision db.yaml
+#
+# Why postgres:16-alpine? It is the official Postgres image (configured
+# entirely through environment variables, which is exactly the pattern a
+# cloud provisioner must support), the -alpine variant is small like the
+# rest of our stack, and it ships pg_isready/psql for later milestones.
+
+name: app-db                  # containers are named app-db-1 (single instance)
+image: postgres:16-alpine     # official image, env-configured
+
+replicas: 1                   # a DB is STATEFUL: exactly one instance.
+scalable: false               # 'scale app-db N' is refused. Two postgres
+                              # processes on the same data volume would
+                              # corrupt it - scaling stays a web-tier idea.
+
+network: mini-cloud-net       # same private network as the web tier, so
+                              # web-host can reach the DB by name
+
+volume:
+  name: app-db-data           # the database files - the part that must survive
+  mount_path: /var/lib/postgresql/data   # where postgres:16 keeps its data
+
+# NEW in Part 6: env vars passed to the container (-e KEY=VALUE).
+# The official postgres image reads these on FIRST start to create the
+# database, user and password.
+# NOTE: a plaintext password in YAML is fine for this local sandbox demo;
+# a real deployment would use a secrets manager (Docker secrets, Vault,
+# AWS Secrets Manager), never a committed file.
+env:
+  POSTGRES_PASSWORD: minicloud
+  POSTGRES_DB: appdb
+  POSTGRES_USER: appuser
+
+# No 'expose' block, and that is deliberate: the DB has NO public URL.
+# The gateway routes browsers to web pages; a database talks only to other
+# services, privately, on the internal network (port 5432 inside the net).
+
+resources:
+  memory: 256m                # a DB works harder than a static web tier (128m)

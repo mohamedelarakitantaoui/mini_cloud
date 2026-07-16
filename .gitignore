@@ -1,0 +1,26 @@
+# Python-generated files
+__pycache__/
+*.py[cod]
+
+# Local/editor files
+.agents/
+.vscode/
+.idea/
+$null
+
+# Control API and browser dashboard are intentionally excluded
+api/
+dashboard/
+
+# Generated reports, presentation material, and screenshots
+mini-cloud-report.html
+mini-cloud-report.pdf
+report.md
+screenshots/
+SUPERVISOR_DEMO_GUIDE.md
+USER_COMMANDS.md
+
+# Local demo scripts and environment files
+demo.py
+.env
+.env.*

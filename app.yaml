@@ -1,0 +1,43 @@
+# app.yaml - the cloud's THIRD service: the tenant's login app (Part 6B).
+# Provisioned by the same command as everything else:
+#   docker build -t mini-cloud/login-app app/     (build the tenant image once)
+#   python cloudctl.py provision app.yaml
+#
+# Three-tier picture this completes:
+#   web-host  (static tier, nginx, scales 1-3)
+#   app-login (app tier, Flask - THIS file)
+#   app-db    (data tier, postgres, single instance)
+
+name: app-login               # container: app-login-1
+image: mini-cloud/login-app   # built locally from app/Dockerfile - the
+                              # "tenant brings an image" model of a real cloud
+
+replicas: 1                   # kept at 1 for demo simplicity. The app is
+                              # STATELESS (users live in app-db, not here),
+                              # so unlike the DB it COULD scale like the web
+                              # tier - the gateway would round-robin /app
+                              # across replicas via the shared alias.
+
+network: mini-cloud-net       # same private network as web-host and app-db
+
+volume:
+  name: app-login-data        # small audit log the app appends signups to -
+  mount_path: /data           # gives 'cloudctl storage' something real to meter
+
+# The app finds its database through the environment (12-factor style):
+# same mechanism 6A added for the DB itself. app-db-1 resolves via Docker
+# DNS on mini-cloud-net. The password is the known 6A sandbox credential;
+# real deployments inject secrets from a manager, not a YAML file.
+env:
+  DB_HOST: app-db-1
+  DB_PORT: 5432
+  DB_NAME: appdb
+  DB_USER: appuser
+  DB_PASSWORD: minicloud
+
+# No 'expose' block: like the DB, the app publishes NO host port. The
+# gateway's /app route (gateway/nginx.conf) is the only way in - the
+# operator owns that file, and the app stays internal.
+
+resources:
+  memory: 128m                # a tiny Flask app; the web tier's budget is fine
